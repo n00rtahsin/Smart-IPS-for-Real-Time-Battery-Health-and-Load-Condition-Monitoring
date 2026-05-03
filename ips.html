@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart IPS Dashboard</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f4f4f4; }
+        .card { background: white; padding: 20px; margin: 10px; border-radius: 10px; display: inline-block; width: 200px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        .value { font-size: 2em; color: #007bff; }
+    </style>
+</head>
+<body>
+    <h1>Smart IPS Monitor</h1>
+    <div class="card"><h3>AC Voltage</h3><div id="acv" class="value">0</div>V</div>
+    <div class="card"><h3>AC Load</h3><div id="aca" class="value">0</div>A</div>
+    <br>
+    <div class="card"><h3>Battery</h3><div id="dcv" class="value">0</div>V</div>
+    <div class="card"><h3>DC Current</h3><div id="dca" class="value">0</div>A</div>
+
+    <script>
+        setInterval(function() {
+            fetch('/data').then(response => response.json()).then(data => {
+                document.getElementById('acv').innerText = data.ac_v.toFixed(1);
+                document.getElementById('aca').innerText = data.ac_a.toFixed(2);
+                document.getElementById('dcv').innerText = data.dc_v.toFixed(2);
+                document.getElementById('dca').innerText = data.dc_a.toFixed(2);
+            });
+        }, 2000); // Updates every 2 seconds
+    </script>
+</body>
+</html>
