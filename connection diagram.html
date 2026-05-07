@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart IPS: Sensor Anatomy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030712;
+            --surface: #0d1117;
+            --surface-2: #161b22;
+            --border: rgba(255,255,255,0.06);
+            --ac: #f97316;
+            --ac-glow: rgba(249,115,22,0.25);
+            --dc: #22d3ee;
+            --dc-glow: rgba(34,211,238,0.25);
+            --ctrl: #a78bfa;
+            --ctrl-glow: rgba(167,139,250,0.25);
+            --bridge: #4ade80;
+            --bridge-glow: rgba(74,222,128,0.25);
+            --text: #e2e8f0;
+            --muted: #475569;
+            --mono: 'Share Tech Mono', monospace;
+            --display: 'Orbitron', sans-serif;
+            --body: 'Exo 2', sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--body);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Grid background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(34,211,238,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34,211,238,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Ambient orbs ── */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 600px 400px at 15% 20%, rgba(249,115,22,0.06) 0%, transparent 70%),
+                radial-gradient(ellipse 500px 300px at 85% 75%, rgba(34,211,238,0.07) 0%, transparent 70%),
+                radial-gradient(ellipse 400px 400px at 50% 50%, rgba(167,139,250,0.04) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrap {
+            position: relative;
+            z-index: 1;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem 5rem;
+        }
+
+        /* ── Header ── */
+        header {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: fadeDown 0.8s ease both;
+        }
+
+        .badge {
+            display: inline-block;
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.15em;
+            color: var(--dc);
+            border: 1px solid var(--dc);
+            padding: 0.25rem 0.9rem;
+            border-radius: 2px;
+            margin-bottom: 1.2rem;
+            background: rgba(34,211,238,0.05);
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-family: var(--display);
+            font-size: clamp(2rem, 5vw, 3.4rem);
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            line-height: 1.1;
+            background: linear-gradient(135deg, #f8fafc 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        h1 span {
+            background: linear-gradient(135deg, var(--dc) 0%, var(--ctrl) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            margin-top: 1rem;
+            color: var(--muted);
+            font-size: 1rem;
+            font-weight: 300;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* ── Divider ── */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 2.5rem 0;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--dc), transparent);
+            opacity: 0.3;
+        }
+        .divider-text {
+            font-family: var(--mono);
+            font-size: 0.65rem;
+            color: var(--muted);
+            letter-spacing: 0.2em;
+            white-space: nowrap;
+        }
+
+        /* ── Cards grid ── */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        @media (min-width: 700px) {
+            .grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        /* ── Card ── */
+        .card {
+            position: relative;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1.8rem;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: fadeUp 0.7s ease both;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        /* Top accent bar */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+        }
+        /* Glow blob */
+        .card::after {
+            content: '';
+            position: absolute;
+            top: -60px; right: -60px;
+            width: 180px; height: 180px;
+            border-radius: 50%;
+            opacity: 0.12;
+            filter: blur(50px);
+            transition: opacity 0.3s;
+        }
+        .card:hover::after { opacity: 0.22; }
+
+        .card.ac::before { background: var(--ac); }
+        .card.ac::after  { background: var(--ac); }
+        .card.ac:hover   { box-shadow: 0 0 40px var(--ac-glow), 0 8px 32px rgba(0,0,0,0.5); border-color: rgba(249,115,22,0.3); }
+
+        .card.dc::before { background: var(--dc); }
+        .card.dc::after  { background: var(--dc); }
+        .card.dc:hover   { box-shadow: 0 0 40px var(--dc-glow), 0 8px 32px rgba(0,0,0,0.5); border-color: rgba(34,211,238,0.3); }
+
+        .card.ctrl::before { background: var(--ctrl); }
+        .card.ctrl::after  { background: var(--ctrl); }
+        .card.ctrl:hover   { box-shadow: 0 0 40px var(--ctrl-glow), 0 8px 32px rgba(0,0,0,0.5); border-color: rgba(167,139,250,0.3); }
+
+        .card.bridge::before { background: var(--bridge); }
+        .card.bridge::after  { background: var(--bridge); }
+        .card.bridge:hover   { box-shadow: 0 0 40px var(--bridge-glow), 0 8px 32px rgba(0,0,0,0.5); border-color: rgba(74,222,128,0.3); }
+
+        /* ── Card header ── */
+        .card-head {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1.4rem;
+            position: relative;
+        }
+
+        .icon-box {
+            width: 44px; height: 44px;
+            border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+        .ac   .icon-box { background: var(--ac-glow);   border: 1px solid var(--ac);   }
+        .dc   .icon-box { background: var(--dc-glow);   border: 1px solid var(--dc);   }
+        .ctrl .icon-box { background: var(--ctrl-glow); border: 1px solid var(--ctrl); }
+        .bridge .icon-box { background: var(--bridge-glow); border: 1px solid var(--bridge); }
+
+        .card-title {
+            flex: 1;
+        }
+
+        .chip-label {
+            font-family: var(--display);
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+        .ac   .chip-label { color: var(--ac);   }
+        .dc   .chip-label { color: var(--dc);   }
+        .ctrl .chip-label { color: var(--ctrl); }
+        .bridge .chip-label { color: var(--bridge); }
+
+        h2 {
+            font-family: var(--body);
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.3;
+        }
+
+        /* ── Pinout table ── */
+        .pinout-wrap {
+            background: rgba(0,0,0,0.35);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 1.3rem;
+            position: relative;
+        }
+
+        .pinout-label {
+            font-family: var(--mono);
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 0.7rem;
+        }
+
+        .pin-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--mono);
+            font-size: 0.82rem;
+            padding: 0.3rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+        .pin-row:last-child { border-bottom: none; }
+
+        .pin-tag {
+            padding: 0.1rem 0.5rem;
+            border-radius: 2px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .ac   .pin-tag { background: rgba(249,115,22,0.15); color: var(--ac);   border: 1px solid rgba(249,115,22,0.3); }
+        .dc   .pin-tag { background: rgba(34,211,238,0.15);  color: var(--dc);   border: 1px solid rgba(34,211,238,0.3);  }
+        .ctrl .pin-tag { background: rgba(167,139,250,0.15); color: var(--ctrl); border: 1px solid rgba(167,139,250,0.3); }
+        .bridge .pin-tag { background: rgba(74,222,128,0.15); color: var(--bridge); border: 1px solid rgba(74,222,128,0.3); }
+
+        .arrow {
+            color: var(--muted);
+            font-size: 0.7rem;
+        }
+
+        .pin-dest {
+            color: var(--text);
+            opacity: 0.8;
+        }
+
+        /* ── Theory ── */
+        .theory-label {
+            font-family: var(--mono);
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .theory {
+            font-size: 0.88rem;
+            line-height: 1.65;
+            color: #94a3b8;
+            font-weight: 300;
+        }
+
+        .theory strong {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* ── Status dot ── */
+        .status {
+            position: absolute;
+            top: 0; right: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-family: var(--mono);
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+        .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        .ac   .dot { background: var(--ac);   box-shadow: 0 0 6px var(--ac);   }
+        .dc   .dot { background: var(--dc);   box-shadow: 0 0 6px var(--dc);   }
+        .ctrl .dot { background: var(--ctrl); box-shadow: 0 0 6px var(--ctrl); }
+        .bridge .dot { background: var(--bridge); box-shadow: 0 0 6px var(--bridge); }
+
+        /* ── Footer ── */
+        footer {
+            text-align: center;
+            margin-top: 3.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            font-family: var(--mono);
+            font-size: 0.65rem;
+            color: var(--muted);
+            letter-spacing: 0.12em;
+            animation: fadeUp 0.7s 0.5s ease both;
+        }
+
+        /* ── Animations ── */
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrap">
+
+    <header>
+        <div class="badge">v2.4.1 · Hardware Interface Layer</div>
+        <h1>Smart <span>IPS</span> Diagnostics</h1>
+        <p class="subtitle">Sensor Anatomy · Connections &amp; Concise Theory</p>
+    </header>
+
+    <div class="divider"><span class="divider-text">// sensor_manifest.json · 4 nodes detected</span></div>
+
+    <div class="grid">
+
+        <!-- AC Sensor -->
+        <div class="card ac">
+            <div class="card-head">
+                <div class="icon-box">🔌</div>
+                <div class="card-title">
+                    <div class="chip-label">AC Measurement</div>
+                    <h2>PZEM-004T — The AC Pulse Reader</h2>
+                </div>
+                <div class="status"><div class="dot"></div>LIVE</div>
+            </div>
+
+            <div class="pinout-wrap">
+                <div class="pinout-label">// pin_mapping</div>
+                <div class="pin-row">
+                    <span class="pin-tag">D16</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">Tx Pin</span>
+                </div>
+                <div class="pin-row">
+                    <span class="pin-tag">D17</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">Rx Pin</span>
+                </div>
+            </div>
+
+            <div class="theory-label">// operational_theory</div>
+            <p class="theory">
+                <strong>The Magic:</strong> Safely "feels" the hum of the AC line using a magnetic ring
+                (Current Transformer) — zero direct high-power contact. An onboard chip crunches
+                raw waveforms to output true RMS <strong>Voltage</strong>, <strong>Current</strong>, and <strong>Active Power</strong> in real time.
+            </p>
+        </div>
+
+        <!-- DC Sensor -->
+        <div class="card dc">
+            <div class="card-head">
+                <div class="icon-box">🔋</div>
+                <div class="card-title">
+                    <div class="chip-label">DC Measurement · I²C</div>
+                    <h2>INA219 — The DC Watchdog</h2>
+                </div>
+                <div class="status"><div class="dot"></div>LIVE</div>
+            </div>
+
+            <div class="pinout-wrap">
+                <div class="pinout-label">// pin_mapping</div>
+                <div class="pin-row">
+                    <span class="pin-tag">D22</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">SDA Pin</span>
+                </div>
+                <div class="pin-row">
+                    <span class="pin-tag">D21</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">SCL Pin</span>
+                </div>
+            </div>
+
+            <div class="theory-label">// operational_theory</div>
+            <p class="theory">
+                <strong>The Magic:</strong> A digital tollbooth on the 12V battery line.
+                By measuring the microscopic voltage drop across a precision <strong>shunt resistor</strong>,
+                it calculates exact current flow — determining battery health and
+                <strong>State of Charge (SOC)</strong> with high accuracy.
+            </p>
+        </div>
+
+        <!-- Relay -->
+        <div class="card ctrl">
+            <div class="card-head">
+                <div class="icon-box">🛡️</div>
+                <div class="card-title">
+                    <div class="chip-label">Control · Digital Output</div>
+                    <h2>Relay Module — The Fail-Safe</h2>
+                </div>
+                <div class="status"><div class="dot"></div>ARMED</div>
+            </div>
+
+            <div class="pinout-wrap">
+                <div class="pinout-label">// pin_mapping</div>
+                <div class="pin-row">
+                    <span class="pin-tag">D5</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">Relay IN</span>
+                </div>
+            </div>
+
+            <div class="theory-label">// operational_theory</div>
+            <p class="theory">
+                <strong>The Magic:</strong> The system's automated kill-switch. When the ESP32 detects
+                a danger condition — such as an overload — it drops the signal on pin D5,
+                <strong>physically breaking the AC circuit</strong> to protect all downstream hardware instantly.
+            </p>
+        </div>
+
+        <!-- H-Bridge -->
+        <div class="card bridge">
+            <div class="card-head">
+                <div class="icon-box">🧠</div>
+                <div class="card-title">
+                    <div class="chip-label">Inversion Control · HB_CTRL</div>
+                    <h2>PIC16F72 — The H-Bridge Maestro</h2>
+                </div>
+                <div class="status"><div class="dot"></div>ACTIVE</div>
+            </div>
+
+            <div class="pinout-wrap">
+                <div class="pinout-label">// pin_mapping</div>
+                <div class="pin-row">
+                    <span class="pin-tag">D9</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">HB_CTRL 1</span>
+                </div>
+                <div class="pin-row">
+                    <span class="pin-tag">D12</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">HB_CTRL 2</span>
+                </div>
+                <div class="pin-row">
+                    <span class="pin-tag">D23</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">HB_CTRL 3</span>
+                </div>
+                <div class="pin-row">
+                    <span class="pin-tag">D24</span>
+                    <span class="arrow">→</span>
+                    <span class="pin-dest">HB_CTRL 4</span>
+                </div>
+            </div>
+
+            <div class="theory-label">// operational_theory</div>
+            <p class="theory">
+                <strong>The Magic:</strong> The bridge between the ESP32's brain and raw power inversion.
+                Orchestrates the rapid switching of <strong>MOSFETs</strong>, converting smooth DC battery
+                power into clean, usable AC waveforms for the output stage.
+            </p>
+        </div>
+
+    </div>
+
+    <footer>
+        SMART-IPS · HARDWARE ABSTRACTION LAYER · ESP32 PLATFORM · ALL NODES NOMINAL
+    </footer>
+
+</div>
+
+</body>
+</html>
